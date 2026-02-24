@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego 2: Quiz del Héroe de los Datos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex flex-col font-sans">
+
+    <header class="bg-blue-800 p-4 shadow-lg">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold">🧠 Desafío de Conocimiento</h1>
+            <a href="index.html" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition text-sm">↩ Volver al Inicio</a>
+        </div>
+    </header>
+
+    <main class="flex-grow flex flex-col items-center justify-center p-4">
+        <div class="max-w-3xl w-full bg-gray-800 p-8 rounded-xl shadow-2xl border border-gray-700">
+            <div id="quiz-container" class="space-y-6">
+                
+                <div class="flex justify-between items-center mb-6 border-b border-gray-700 pb-4">
+                    <span class="text-lg font-medium text-blue-400">Pregunta <span id="question-number">1</span> de <span id="total-questions">5</span></span>
+                    <div class="text-xl font-bold text-yellow-400">Puntaje: <span id="score">0</span></div>
+                </div>
+
+                <div class="mb-8">
+                    <h2 id="question-text" class="text-2xl font-bold text-white leading-relaxed">
+                        <!-- Question Text Here -->
+                    </h2>
+                </div>
+
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Options Here -->
+                </div>
+
+                <div id="feedback-area" class="hidden mt-6 p-4 rounded-lg bg-gray-700 text-center font-medium"></div>
+
+                <div class="mt-8 flex justify-end">
+                    <button id="next-btn" onclick="nextQuestion()" class="hidden px-6 py-3 bg-blue-600 hover:bg-blue-500 rounded-lg font-bold text-lg transition shadow-lg">
+                        Siguiente ➡
+                    </button>
+                </div>
+
+            </div>
+
+            <div id="result-screen" class="hidden text-center fade-in">
+                <h2 class="text-4xl font-bold text-blue-400 mb-4">¡Misión Cumplida!</h2>
+                <p class="text-xl text-gray-300 mb-8">Tu puntaje final es:</p>
+                <div class="text-6xl font-bold text-yellow-400 mb-8"><span id="final-score">0</span> / <span id="final-total">5</span></div>
+                
+                <div class="flex justify-center gap-4">
+                    <button onclick="restartQuiz()" class="px-8 py-3 bg-green-600 hover:bg-green-500 rounded-full font-bold text-lg transition shadow-lg">
+                        🔄 Jugar de Nuevo
+                    </button>
+                    <a href="index.html" class="px-8 py-3 bg-gray-600 hover:bg-gray-500 rounded-full font-bold text-lg transition shadow-lg text-white no-underline">
+                        🏠 Volver al Inicio
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const questions = [
+            {
+                question: "¿Cuál es el primer paso en el viaje del héroe de los datos?",
+                options: ["Limpiar los datos", "Crear gráficos", "Entender el problema de negocio", "Entrenar un modelo"],
+                correct: 2
+            },
+            {
+                question: "¿Qué herramienta es comúnmente usada para cruzar 'El Umbral' (extracción de datos)?",
+                options: ["Photoshop", "SQL", "Word", "PowerPoint"],
+                correct: 1
+            },
+            {
+                question: "En la etapa 'El Reto', ¿qué tarea consume más tiempo del analista?",
+                options: ["La limpieza y preparación de datos", "Elegir los colores del gráfico", "La presentación final", "Tomar café"],
+                correct: 0
+            },
+            {
+                question: "¿Qué representa 'El Retorno' en el contexto de datos?",
+                options: ["Borrar la base de datos", "Devolver el equipo", "Visualizar y comunicar los hallazgos (Storytelling)", "Olvidar la contraseña"],
+                correct: 2
+            },
+            {
+                question: "¿Por qué es importante el 'Storytelling' con datos?",
+                options: ["Para que se vea bonito", "Para confundir a la audiencia", "Para convertir datos en acciones y decisiones", "Para usar más diapositivas"],
+                correct: 2
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        const questionEl = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const scoreEl = document.getElementById('score');
+        const qNumberEl = document.getElementById('question-number');
+        const totalQEl = document.getElementById('total-questions');
+        const feedbackEl = document.getElementById('feedback-area');
+        const nextBtn = document.getElementById('next-btn');
+        const quizContainer = document.getElementById('quiz-container');
+        const resultScreen = document.getElementById('result-screen');
+
+        totalQEl.innerText = questions.length;
+
+        function loadQuestion() {
+            const q = questions[currentQuestionIndex];
+            questionEl.innerText = q.question;
+            qNumberEl.innerText = currentQuestionIndex + 1;
+            optionsContainer.innerHTML = '';
+            feedbackEl.classList.add('hidden');
+            feedbackEl.className = 'hidden mt-6 p-4 rounded-lg bg-gray-700 text-center font-medium'; // Reset styles
+            nextBtn.classList.add('hidden');
+            answered = false;
+
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left p-4 bg-gray-700 hover:bg-gray-600 rounded-lg border border-gray-600 transition hover:border-blue-400 font-medium text-gray-200';
+                btn.innerText = opt;
+                btn.onclick = () => selectOption(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectOption(index, btn) {
+            if (answered) return;
+            answered = true;
+
+            const q = questions[currentQuestionIndex];
+            const isCorrect = index === q.correct;
+
+            if (isCorrect) {
+                score++;
+                scoreEl.innerText = score;
+                btn.classList.remove('bg-gray-700', 'hover:bg-gray-600', 'border-gray-600');
+                btn.classList.add('bg-green-600', 'border-green-400', 'text-white');
+                feedbackEl.innerText = "¡Correcto! Bien hecho, héroe.";
+                feedbackEl.classList.add('bg-green-900', 'text-green-200');
+            } else {
+                btn.classList.remove('bg-gray-700', 'hover:bg-gray-600', 'border-gray-600');
+                btn.classList.add('bg-red-600', 'border-red-400', 'text-white');
+                feedbackEl.innerText = `Incorrecto. La respuesta era: ${q.options[q.correct]}`;
+                feedbackEl.classList.add('bg-red-900', 'text-red-200');
+                
+                // Highlight correct answer
+                const correctBtn = optionsContainer.children[q.correct];
+                correctBtn.classList.add('ring-2', 'ring-green-400', 'bg-gray-600'); 
+            }
+
+            feedbackEl.classList.remove('hidden');
+            nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizContainer.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('final-total').innerText = questions.length;
+        }
+
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            scoreEl.innerText = 0;
+            resultScreen.classList.add('hidden');
+            quizContainer.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        // Initialize
+        loadQuestion();
+    </script>
+</body>
+</html>

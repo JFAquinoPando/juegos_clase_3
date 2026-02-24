@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego 3: El Reto de la Limpieza</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { overflow: hidden; user-select: none; }
+        .falling-item {
+            position: absolute;
+            cursor: pointer;
+            font-family: monospace;
+            font-weight: bold;
+            transition: transform 0.1s;
+        }
+        .falling-item:active { transform: scale(1.2); }
+        .explosion {
+            animation: explode 0.5s forwards;
+        }
+        @keyframes explode {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen font-sans">
+
+    <!-- Header -->
+    <header class="absolute top-0 w-full bg-blue-900/80 backdrop-blur p-4 shadow-lg z-50 flex justify-between items-center">
+        <div>
+            <h1 class="text-xl md:text-2xl font-bold text-blue-200">🧹 El Reto de la Limpieza</h1>
+            <p class="text-xs text-gray-300">Elimina <span class="text-red-400">NULL, NaN, Error</span>. ¡Salva los <span class="text-green-400">Insights</span>!</p>
+        </div>
+        <div class="flex gap-4 text-xl font-mono">
+            <div>Puntos: <span id="score" class="text-yellow-400">0</span></div>
+            <div>Salud: <span id="health" class="text-red-500">❤️❤️❤️</span></div>
+        </div>
+        <a href="index.html" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition">Salir</a>
+    </header>
+
+    <!-- Game Area -->
+    <div id="game-area" class="relative w-full h-screen bg-gray-900 overflow-hidden">
+        <!-- Database/Bottom Zone -->
+        <div class="absolute bottom-0 w-full h-2 bg-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.5)]"></div>
+        
+        <!-- Start Overlay -->
+        <div id="start-screen" class="absolute inset-0 flex flex-col items-center justify-center bg-gray-900/90 z-40">
+            <h2 class="text-4xl font-bold text-white mb-4">Misión: Data Wrangling</h2>
+            <p class="text-xl text-gray-300 mb-8 max-w-md text-center">
+                Los datos sucios están cayendo a tu base de datos.
+                <br><br>
+                <span class="text-red-400 font-bold">CLIC</span> en los errores para limpiarlos.
+                <br>
+                <span class="text-green-400 font-bold">EVITA</span> borrar los datos valiosos.
+            </p>
+            <button onclick="startGame()" class="px-8 py-4 bg-green-600 hover:bg-green-500 text-white font-bold rounded-full text-xl shadow-lg transition transform hover:scale-105">
+                ▶ Iniciar Limpieza
+            </button>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="game-over-screen" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-red-900/90 z-50">
+            <h2 class="text-5xl font-bold text-white mb-2">¡BASE DE DATOS CORRUPTA!</h2>
+            <p class="text-2xl text-white mb-6">Puntaje Final: <span id="final-score">0</span></p>
+            <button onclick="location.reload()" class="px-8 py-4 bg-white text-red-900 hover:bg-gray-200 font-bold rounded-full text-xl shadow-lg transition">
+                🔄 Reintentar
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const gameArea = document.getElementById('game-area');
+        const scoreEl = document.getElementById('score');
+        const healthEl = document.getElementById('health');
+        const finalScoreEl = document.getElementById('final-score');
+        
+        let score = 0;
+        let health = 3;
+        let gameActive = false;
+        let spawnRate = 1500;
+        let fallSpeed = 2;
+        let gameLoopId;
+        let spawnerId;
+
+        const badData = ['NULL', 'NaN', 'Error', '###', 'Undefined', 'Bug'];
+        const goodData = ['Insight', 'Clean', 'Value', 'Data', 'Fact', 'Graph'];
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            gameActive = true;
+            score = 0;
+            health = 3;
+            spawnRate = 1500;
+            fallSpeed = 2;
+            updateUI();
+            
+            // Main Loops
+            gameLoopId = requestAnimationFrame(gameLoop);
+            spawnerId = setTimeout(spawnItem, spawnRate);
+        }
+
+        function spawnItem() {
+            if (!gameActive) return;
+
+            const item = document.createElement('div');
+            const isBad = Math.random() > 0.3; // 70% chance of bad data
+            const text = isBad ? badData[Math.floor(Math.random() * badData.length)] : goodData[Math.floor(Math.random() * goodData.length)];
+            
+            item.classList.add('falling-item', 'px-3', 'py-1', 'rounded', 'shadow-md', 'select-none');
+            item.innerText = text;
+            
+            // Styling
+            if (isBad) {
+                item.classList.add('bg-red-600', 'text-white', 'border', 'border-red-400');
+                item.dataset.type = 'bad';
+            } else {
+                item.classList.add('bg-green-600', 'text-white', 'border', 'border-green-400');
+                item.dataset.type = 'good';
+            }
+
+            // Random Position
+            const maxX = window.innerWidth - 100;
+            item.style.left = Math.random() * maxX + 'px';
+            item.style.top = '-50px';
+
+            // Click Handler
+            item.onmousedown = () => handleItemClick(item);
+            
+            gameArea.appendChild(item);
+
+            // Increase difficulty over time
+            spawnRate = Math.max(500, spawnRate - 20);
+            fallSpeed = Math.min(8, fallSpeed + 0.05);
+
+            spawnerId = setTimeout(spawnItem, spawnRate);
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+
+            const items = document.querySelectorAll('.falling-item');
+            const screenHeight = window.innerHeight;
+
+            items.forEach(item => {
+                let currentTop = parseFloat(item.style.top || -50);
+                currentTop += fallSpeed;
+                item.style.top = currentTop + 'px';
+
+                // Check if hit bottom
+                if (currentTop > screenHeight - 20) {
+                    if (item.dataset.type === 'bad') {
+                        takeDamage();
+                    }
+                    item.remove();
+                }
+            });
+
+            if (gameActive) {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function handleItemClick(item) {
+            if (!gameActive) return;
+            
+            if (item.dataset.type === 'bad') {
+                score += 10;
+                // Visual feedback
+                const floatText = document.createElement('div');
+                floatText.innerText = "+10";
+                floatText.className = "absolute text-yellow-400 font-bold text-xl pointer-events-none fade-out";
+                floatText.style.left = item.style.left;
+                floatText.style.top = item.style.top;
+                gameArea.appendChild(floatText);
+                setTimeout(() => floatText.remove(), 1000);
+            } else {
+                score = Math.max(0, score - 50);
+                // Visual feedback
+                const floatText = document.createElement('div');
+                floatText.innerText = "-50";
+                floatText.className = "absolute text-red-500 font-bold text-xl pointer-events-none fade-out";
+                floatText.style.left = item.style.left;
+                floatText.style.top = item.style.top;
+                gameArea.appendChild(floatText);
+                setTimeout(() => floatText.remove(), 1000);
+            }
+
+            updateUI();
+            item.classList.add('explosion');
+            setTimeout(() => item.remove(), 200);
+        }
+
+        function takeDamage() {
+            health--;
+            updateUI();
+            // Flash screen red
+            const flash = document.createElement('div');
+            flash.className = 'absolute inset-0 bg-red-500/30 pointer-events-none z-30';
+            gameArea.appendChild(flash);
+            setTimeout(() => flash.remove(), 100);
+
+            if (health <= 0) {
+                gameOver();
+            }
+        }
+
+        function updateUI() {
+            scoreEl.innerText = score;
+            healthEl.innerText = '❤️'.repeat(health);
+        }
+
+        function gameOver() {
+            gameActive = false;
+            clearTimeout(spawnerId);
+            document.getElementById('game-over-screen').classList.remove('hidden');
+            finalScoreEl.innerText = score;
+        }
+
+    </script>
+</body>
+</html>

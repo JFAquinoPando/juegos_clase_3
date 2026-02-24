@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clase 2: El Viaje del Héroe de los Datos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .card-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            backface-visibility: hidden;
+        }
+        .card-front {
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex flex-col font-sans">
+
+    <!-- Header -->
+    <header class="bg-blue-800 p-4 shadow-lg sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center">
+            <h1 class="text-2xl md:text-3xl font-bold text-center md:text-left mb-4 md:mb-0">
+                🚀 El Viaje del Héroe de los Datos
+            </h1>
+            <nav class="flex space-x-4">
+                <button onclick="showSection('story')" id="btn-story" class="px-6 py-2 bg-blue-600 hover:bg-blue-500 rounded-full font-semibold transition ring-2 ring-white">
+                    📖 Ver Historia
+                </button>
+                <button onclick="showSection('game')" id="btn-game" class="px-6 py-2 bg-gray-700 hover:bg-purple-600 rounded-full font-semibold transition text-gray-300 hover:text-white">
+                    🎮 Jugar Memoria
+                </button>
+                <a href="juego_ordenar.html" class="px-6 py-2 bg-gray-700 hover:bg-green-600 rounded-full font-semibold transition text-gray-300 hover:text-white no-underline">
+                    ⚔️ Ordenar Viaje
+                </a>
+                <a href="juego_quiz.html" class="px-6 py-2 bg-gray-700 hover:bg-yellow-600 rounded-full font-semibold transition text-gray-300 hover:text-white no-underline">
+                    🧠 Quiz
+                </a>
+                <a href="juego_limpieza.html" class="px-6 py-2 bg-gray-700 hover:bg-red-600 rounded-full font-semibold transition text-gray-300 hover:text-white no-underline">
+                    🧹 Limpieza
+                </a>
+                <a href="juego_api.html" class="px-6 py-2 bg-gray-700 hover:bg-purple-600 rounded-full font-semibold transition text-gray-300 hover:text-white no-underline">
+                    🔮 API
+                </a>
+                <a href="juego_boss.html" class="px-6 py-2 bg-gray-700 hover:bg-red-800 rounded-full font-semibold transition text-gray-300 hover:text-white no-underline">
+                    👹 Boss
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex flex-col items-center justify-center p-4 w-full max-w-6xl mx-auto">
+        
+        <!-- Story Section -->
+        <section id="story-section" class="w-full flex flex-col items-center">
+            <div class="relative w-full max-w-4xl aspect-video bg-black rounded-xl overflow-hidden shadow-2xl border border-gray-700">
+                <img id="story-img" src="" alt="Diapositiva" class="w-full h-full object-contain">
+                
+                <!-- Navigation Arrows -->
+                <button onclick="changeSlide(-1)" class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/80 text-white p-3 rounded-full transition">
+                    ◀
+                </button>
+                <button onclick="changeSlide(1)" class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/80 text-white p-3 rounded-full transition">
+                    ▶
+                </button>
+
+                <!-- Progress Bar -->
+                <div class="absolute bottom-0 left-0 w-full h-1 bg-gray-800">
+                    <div id="progress-bar" class="h-full bg-blue-500 transition-all duration-300" style="width: 10%"></div>
+                </div>
+            </div>
+
+            <div class="mt-4 flex items-center space-x-4">
+                <span id="slide-counter" class="text-xl font-mono text-blue-300">1 / 10</span>
+            </div>
+            <p class="mt-2 text-gray-400 text-sm text-center">Usa las flechas o tu teclado para navegar.</p>
+        </section>
+
+        <!-- Game Section -->
+        <section id="game-section" class="w-full flex flex-col items-center hidden">
+            <div class="mb-6 text-center">
+                <h2 class="text-3xl font-bold mb-2 text-purple-400">Entrenamiento de Memoria</h2>
+                <p class="text-gray-300">Encuentra los pares de conceptos para completar el viaje.</p>
+                <div class="mt-4 flex gap-4 justify-center">
+                    <div class="bg-gray-800 px-4 py-2 rounded-lg">Movimientos: <span id="move-count" class="font-bold text-yellow-400">0</span></div>
+                    <button onclick="initGame()" class="px-4 py-2 bg-green-600 hover:bg-green-500 rounded-lg font-bold transition">🔄 Reiniciar</button>
+                </div>
+            </div>
+
+            <!-- Game Grid -->
+            <div id="game-grid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-4 w-full max-w-5xl">
+                <!-- Cards injected via JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-center p-4 mt-8 text-gray-500 text-sm">
+        Clase 2: El Viaje del Héroe de los Datos &copy; 2026
+    </footer>
+
+    <script>
+        // Data
+        const slides = [
+            "https://picture-search.skywork.ai/aippt/image/sheet/5fd1453c-c70f-4eb9-a3d6-5f22f24fc869_nano.png", // Page 1
+            "https://picture-search.skywork.ai/aippt/image/sheet/07c10138-a343-4f23-96ff-27a806ad571d_nano.png", // Page 2
+            "https://picture-search.skywork.ai/aippt/image/sheet/874537d8-a4f8-499d-82c4-4688cbb77c11_nano.png", // Page 3
+            "https://picture-search.skywork.ai/aippt/image/sheet/127bc587-12fb-4b03-a1ff-530bce6a257d_nano.png", // Page 4
+            "https://picture-search.skywork.ai/aippt/image/sheet/c73d5463-1634-44cb-9790-3e8dc7069290_nano.png", // Page 5
+            "https://picture-search.skywork.ai/aippt/image/sheet/9ddb8f67-3621-4c04-8309-575bc4a1cd11_nano.png", // Page 6
+            "https://picture-search.skywork.ai/aippt/image/sheet/05b0c043-4d4d-4498-8ac2-57d11e1d1bbb_nano.png", // Page 7
+            "https://picture-search.skywork.ai/aippt/image/sheet/114f0341-1ce0-4103-ba12-7893be05e4ba_nano.png", // Page 8
+            "https://picture-search.skywork.ai/aippt/image/sheet/56e3dc68-4055-474b-b95d-9eaad53f9f03_nano.png", // Page 9
+            "https://picture-search.skywork.ai/aippt/image/sheet/27b48509-cad4-44ee-b87a-cac7d7dad895_nano.png"  // Page 10
+        ];
+
+        // --- View Logic ---
+        let currentSlide = 0;
+        const storyImg = document.getElementById('story-img');
+        const slideCounter = document.getElementById('slide-counter');
+        const progressBar = document.getElementById('progress-bar');
+
+        function updateSlide() {
+            storyImg.src = slides[currentSlide];
+            slideCounter.innerText = `${currentSlide + 1} / ${slides.length}`;
+            progressBar.style.width = `${((currentSlide + 1) / slides.length) * 100}%`;
+        }
+
+        function changeSlide(dir) {
+            currentSlide += dir;
+            if (currentSlide < 0) currentSlide = slides.length - 1;
+            if (currentSlide >= slides.length) currentSlide = 0;
+            updateSlide();
+        }
+
+        // Keyboard Navigation
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('story-section').classList.contains('hidden')) return;
+            if (e.key === 'ArrowRight') changeSlide(1);
+            if (e.key === 'ArrowLeft') changeSlide(-1);
+        });
+
+        // --- Game Logic ---
+        let cards = [];
+        let flippedCards = [];
+        let moves = 0;
+        let matchedPairs = 0;
+        let isLocked = false;
+
+        function initGame() {
+            const grid = document.getElementById('game-grid');
+            grid.innerHTML = '';
+            flippedCards = [];
+            moves = 0;
+            matchedPairs = 0;
+            isLocked = false;
+            document.getElementById('move-count').innerText = moves;
+
+            // Duplicate slides to make pairs
+            let gameImages = [...slides, ...slides];
+            // Shuffle
+            gameImages.sort(() => Math.random() - 0.5);
+
+            gameImages.forEach((imgSrc, index) => {
+                const card = document.createElement('div');
+                card.className = 'card relative w-full aspect-[4/3] cursor-pointer group perspective-1000';
+                card.innerHTML = `
+                    <div class="card-inner w-full h-full relative text-center shadow-lg rounded-lg">
+                        <div class="card-back absolute w-full h-full bg-gradient-to-br from-purple-600 to-blue-600 rounded-lg flex items-center justify-center border-2 border-gray-700 group-hover:border-white transition">
+                            <span class="text-4xl">⚔️</span>
+                        </div>
+                        <div class="card-front absolute w-full h-full bg-white rounded-lg overflow-hidden border-2 border-white">
+                            <img src="${imgSrc}" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                `;
+                card.dataset.index = index;
+                card.dataset.img = imgSrc;
+                card.onclick = () => flipCard(card);
+                grid.appendChild(card);
+            });
+        }
+
+        function flipCard(card) {
+            if (isLocked || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+            card.classList.add('flipped');
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                moves++;
+                document.getElementById('move-count').innerText = moves;
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            isLocked = true;
+            const [c1, c2] = flippedCards;
+
+            if (c1.dataset.img === c2.dataset.img) {
+                c1.classList.add('matched');
+                c2.classList.add('matched');
+                // Optional: visual flair for match
+                c1.querySelector('.card-front').classList.add('ring-4', 'ring-green-400');
+                c2.querySelector('.card-front').classList.add('ring-4', 'ring-green-400');
+                
+                matchedPairs++;
+                flippedCards = [];
+                isLocked = false;
+
+                if (matchedPairs === slides.length) {
+                    setTimeout(() => alert(`¡Victoria! Completaste el viaje en ${moves} movimientos.`), 500);
+                }
+            } else {
+                setTimeout(() => {
+                    c1.classList.remove('flipped');
+                    c2.classList.remove('flipped');
+                    flippedCards = [];
+                    isLocked = false;
+                }, 1000);
+            }
+        }
+
+        // --- App Navigation ---
+        function showSection(section) {
+            const storySec = document.getElementById('story-section');
+            const gameSec = document.getElementById('game-section');
+            const btnStory = document.getElementById('btn-story');
+            const btnGame = document.getElementById('btn-game');
+
+            if (section === 'story') {
+                storySec.classList.remove('hidden');
+                gameSec.classList.add('hidden');
+                
+                btnStory.classList.add('ring-2', 'ring-white', 'bg-blue-600', 'text-white');
+                btnStory.classList.remove('text-gray-300', 'bg-gray-700');
+                
+                btnGame.classList.remove('ring-2', 'ring-white', 'bg-purple-600', 'text-white');
+                btnGame.classList.add('text-gray-300', 'bg-gray-700');
+            } else {
+                storySec.classList.add('hidden');
+                gameSec.classList.remove('hidden');
+                if(document.getElementById('game-grid').children.length === 0) initGame(); // Init game on first visit
+
+                btnGame.classList.add('ring-2', 'ring-white', 'bg-purple-600', 'text-white');
+                btnGame.classList.remove('text-gray-300', 'bg-gray-700');
+                
+                btnStory.classList.remove('ring-2', 'ring-white', 'bg-blue-600', 'text-white');
+                btnStory.classList.add('text-gray-300', 'bg-gray-700');
+            }
+        }
+
+        // Initialize
+        updateSlide();
+        // Preload images for smoother game
+        slides.forEach(src => {
+            const img = new Image();
+            img.src = src;
+        });
+
+    </script>
+</body>
+</html>

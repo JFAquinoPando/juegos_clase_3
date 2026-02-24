@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego 5: El Guardián de Datos - Boss Battle</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .shake { animation: shake 0.5s; }
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        .attack-effect { animation: fadeIn 0.3s forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex flex-col font-sans overflow-hidden">
+
+    <!-- Header -->
+    <header class="w-full bg-red-900/80 backdrop-blur p-4 shadow-lg z-50 flex justify-between items-center border-b border-red-600">
+        <div>
+            <h1 class="text-xl md:text-2xl font-bold text-red-200">👹 El Guardián de Datos</h1>
+            <p class="text-xs text-gray-300">Valida los datos (POST /heroes) para proteger el servidor.</p>
+        </div>
+        <div class="flex gap-8 text-xl font-mono items-center">
+            <div class="flex flex-col items-center">
+                <span class="text-xs text-gray-400">BOSS HP</span>
+                <div class="w-48 h-4 bg-gray-700 rounded-full overflow-hidden border border-gray-600">
+                    <div id="boss-hp-bar" class="h-full bg-red-600 transition-all duration-500" style="width: 100%"></div>
+                </div>
+            </div>
+            <div class="flex flex-col items-center">
+                <span class="text-xs text-gray-400">SERVER HP</span>
+                <div class="w-48 h-4 bg-gray-700 rounded-full overflow-hidden border border-gray-600">
+                    <div id="player-hp-bar" class="h-full bg-blue-500 transition-all duration-500" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+        <a href="index.html" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition">Huir</a>
+    </header>
+
+    <!-- Battle Arena -->
+    <main class="flex-grow flex flex-col items-center justify-center p-4 relative">
+        
+        <!-- Boss Sprite (Placeholder) -->
+        <div id="boss" class="mb-8 relative transition-transform duration-300 transform hover:scale-105">
+            <div class="text-[10rem] leading-none select-none drop-shadow-[0_0_15px_rgba(239,68,68,0.8)]">👾</div>
+            <div id="boss-damage" class="absolute top-0 left-1/2 -translate-x-1/2 text-4xl font-bold text-red-500 opacity-0 transition-opacity duration-500">-20</div>
+        </div>
+
+        <!-- Incoming Data Payload -->
+        <div id="payload-container" class="bg-gray-800 border-2 border-gray-600 p-6 rounded-xl shadow-2xl w-full max-w-md mb-8 transition-colors duration-300">
+            <h3 class="text-gray-400 text-sm font-mono mb-2">INCOMING POST REQUEST</h3>
+            <pre id="payload-code" class="font-mono text-green-400 text-lg bg-black p-4 rounded-lg overflow-x-auto">
+{
+  "name": "Goku",
+  "level": 9000
+}
+            </pre>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex gap-6 w-full max-w-md">
+            <button onclick="handleAction('reject')" class="flex-1 py-4 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border-b-4 border-red-800">
+                ❌ RECHAZAR (400)
+            </button>
+            <button onclick="handleAction('accept')" class="flex-1 py-4 bg-green-600 hover:bg-green-500 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border-b-4 border-green-800">
+                ✅ APROBAR (201)
+            </button>
+        </div>
+
+        <!-- Feedback Text -->
+        <div id="feedback" class="absolute bottom-10 text-xl font-bold h-8"></div>
+
+        <!-- Start Overlay -->
+        <div id="start-overlay" class="absolute inset-0 bg-black/80 flex items-center justify-center z-50">
+            <button onclick="startGame()" class="px-12 py-6 bg-red-600 hover:bg-red-500 text-white text-2xl font-bold rounded-full shadow-[0_0_30px_rgba(220,38,38,0.6)] animate-pulse">
+                ⚔️ INICIAR BATALLA
+            </button>
+        </div>
+
+        <!-- Game Over / Victory Overlay -->
+        <div id="end-overlay" class="hidden absolute inset-0 bg-black/90 flex flex-col items-center justify-center z-50 text-center">
+            <h2 id="end-title" class="text-5xl font-bold mb-4">VICTORIA</h2>
+            <p id="end-msg" class="text-xl text-gray-300 mb-8">El Guardián ha sido derrotado.</p>
+            <button onclick="location.reload()" class="px-8 py-3 bg-white text-black font-bold rounded-full hover:bg-gray-200 transition">
+                Jugar de Nuevo
+            </button>
+        </div>
+
+    </main>
+
+    <script>
+        const payloads = [
+            { data: { name: "Goku", level: 9000 }, valid: true },
+            { data: { name: "", level: 50 }, valid: false, reason: "Nombre vacío" },
+            { data: { name: "Vegeta", level: -1 }, valid: false, reason: "Nivel negativo" },
+            { data: { name: "Luffy", level: 100 }, valid: true },
+            { data: { name: null, level: 10 }, valid: false, reason: "Nombre nulo" },
+            { data: { name: "Naruto", level: "Sannin" }, valid: false, reason: "Nivel debe ser número" },
+            { data: { name: "Saitama", level: 99999 }, valid: true }
+        ];
+
+        let currentPayload = null;
+        let bossHP = 100;
+        let playerHP = 100;
+        let isGameActive = false;
+
+        function startGame() {
+            document.getElementById('start-overlay').classList.add('hidden');
+            isGameActive = true;
+            nextTurn();
+        }
+
+        function nextTurn() {
+            if (!isGameActive) return;
+            
+            // Pick random payload
+            currentPayload = payloads[Math.floor(Math.random() * payloads.length)];
+            
+            // Update UI
+            document.getElementById('payload-code').innerText = JSON.stringify(currentPayload.data, null, 2);
+            document.getElementById('payload-container').className = "bg-gray-800 border-2 border-gray-600 p-6 rounded-xl shadow-2xl w-full max-w-md mb-8 transition-colors duration-300";
+            document.getElementById('feedback').innerText = "";
+        }
+
+        function handleAction(action) {
+            if (!isGameActive) return;
+
+            const isCorrect = (action === 'accept' && currentPayload.valid) || (action === 'reject' && !currentPayload.valid);
+
+            if (isCorrect) {
+                // Damage Boss
+                bossHP -= 20;
+                showFeedback("¡Correcto! Ataque efectivo.", "text-green-400");
+                animateDamage('boss');
+            } else {
+                // Damage Player
+                playerHP -= 25;
+                showFeedback(currentPayload.valid ? "¡Error! Era válido." : `¡Fallo! ${currentPayload.reason}`, "text-red-400");
+                animateDamage('player');
+            }
+
+            updateBars();
+            checkEndGame();
+
+            if (isGameActive) {
+                setTimeout(nextTurn, 1000);
+            }
+        }
+
+        function showFeedback(text, colorClass) {
+            const el = document.getElementById('feedback');
+            el.innerText = text;
+            el.className = `absolute bottom-10 text-xl font-bold h-8 ${colorClass}`;
+        }
+
+        function animateDamage(target) {
+            if (target === 'boss') {
+                const boss = document.getElementById('boss');
+                boss.classList.add('shake');
+                setTimeout(() => boss.classList.remove('shake'), 500);
+            } else {
+                document.body.classList.add('bg-red-900');
+                setTimeout(() => document.body.classList.remove('bg-red-900'), 100);
+            }
+        }
+
+        function updateBars() {
+            document.getElementById('boss-hp-bar').style.width = Math.max(0, bossHP) + '%';
+            document.getElementById('player-hp-bar').style.width = Math.max(0, playerHP) + '%';
+        }
+
+        function checkEndGame() {
+            if (bossHP <= 0) {
+                endGame(true);
+            } else if (playerHP <= 0) {
+                endGame(false);
+            }
+        }
+
+        function endGame(victory) {
+            isGameActive = false;
+            const overlay = document.getElementById('end-overlay');
+            const title = document.getElementById('end-title');
+            const msg = document.getElementById('end-msg');
+            
+            overlay.classList.remove('hidden');
+            
+            if (victory) {
+                title.innerText = "¡VICTORIA!";
+                title.className = "text-5xl font-bold mb-4 text-green-500";
+                msg.innerText = "Has derrotado al Guardián y validado el sistema.";
+            } else {
+                title.innerText = "GAME OVER";
+                title.className = "text-5xl font-bold mb-4 text-red-500";
+                msg.innerText = "Tu servidor colapsó ante los datos corruptos.";
+            }
+        }
+
+    </script>
+</body>
+</html>

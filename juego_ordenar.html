@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego 1: Ordena el Viaje del Héroe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
+    <style>
+        .draggable-source { cursor: move; }
+        .ghost { opacity: 0.5; background: #4a5568; }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex flex-col font-sans">
+
+    <header class="bg-blue-800 p-4 shadow-lg">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold">⚔️ El Sendero de los Datos</h1>
+            <a href="index.html" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition text-sm">↩ Volver al Inicio</a>
+        </div>
+    </header>
+
+    <main class="flex-grow flex flex-col items-center justify-center p-4">
+        <div class="max-w-2xl w-full bg-gray-800 p-6 rounded-xl shadow-2xl border border-gray-700">
+            <div class="text-center mb-6">
+                <h2 class="text-3xl font-bold text-blue-400 mb-2">Ordena las Etapas</h2>
+                <p class="text-gray-300">Arrastra los pasos del "Viaje del Héroe de los Datos" al orden lógico correcto, desde el problema hasta la solución.</p>
+            </div>
+
+            <div id="sortable-list" class="space-y-3">
+                <!-- Items will be injected here -->
+            </div>
+
+            <div class="mt-8 flex justify-center space-x-4">
+                <button onclick="checkOrder()" class="px-8 py-3 bg-green-600 hover:bg-green-500 rounded-full font-bold text-lg transition shadow-lg hover:shadow-green-500/50">
+                    ✅ Verificar Orden
+                </button>
+                <button onclick="initGame()" class="px-6 py-3 bg-gray-600 hover:bg-gray-500 rounded-full font-bold transition">
+                    🔄 Reiniciar
+                </button>
+            </div>
+
+            <div id="feedback" class="mt-4 text-center font-bold text-xl h-8"></div>
+        </div>
+    </main>
+
+    <script>
+        // The correct order of the Hero's Journey in Data
+        const correctOrder = [
+            { id: 1, text: "1. La Llamada: Definir el Problema de Negocio" },
+            { id: 2, text: "2. El Umbral: Recolección y Extracción de Datos" },
+            { id: 3, text: "3. El Reto: Limpieza y Preparación (Data Wrangling)" },
+            { id: 4, text: "4. La Revelación: Análisis Exploratorio y Modelado" },
+            { id: 5, text: "5. El Retorno: Visualización y Storytelling" }
+        ];
+
+        let currentOrder = [];
+
+        function initGame() {
+            const list = document.getElementById('sortable-list');
+            list.innerHTML = '';
+            document.getElementById('feedback').innerText = '';
+            document.getElementById('feedback').className = 'mt-4 text-center font-bold text-xl h-8';
+
+            // Shuffle
+            currentOrder = [...correctOrder].sort(() => Math.random() - 0.5);
+
+            currentOrder.forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'draggable-source bg-gray-700 p-4 rounded-lg border border-gray-600 hover:border-blue-400 transition flex items-center shadow-md';
+                el.dataset.id = item.id;
+                el.innerHTML = `
+                    <span class="text-2xl mr-4">☰</span>
+                    <span class="text-lg font-medium">${item.text.split(':')[1]}</span> 
+                `; 
+                // Note: displaying only the description part to make it harder, 
+                // or we can display the full text if we remove the number prefix for the game.
+                // Let's remove the number prefix for the display to make it a real challenge.
+                el.innerHTML = `
+                    <span class="text-2xl mr-4 text-gray-400">☰</span>
+                    <span class="text-lg font-medium">${item.text.substring(3)}</span>
+                `;
+                list.appendChild(el);
+            });
+
+            new Sortable(list, {
+                animation: 150,
+                ghostClass: 'ghost'
+            });
+        }
+
+        function checkOrder() {
+            const listItems = document.querySelectorAll('#sortable-list > div');
+            let isCorrect = true;
+            
+            listItems.forEach((item, index) => {
+                if (parseInt(item.dataset.id) !== correctOrder[index].id) {
+                    isCorrect = false;
+                }
+            });
+
+            const feedback = document.getElementById('feedback');
+            if (isCorrect) {
+                feedback.innerText = "¡Correcto! Has completado el viaje.";
+                feedback.classList.add('text-green-400');
+                confettiEffect();
+            } else {
+                feedback.innerText = "Orden incorrecto. ¡Inténtalo de nuevo!";
+                feedback.classList.add('text-red-400');
+            }
+        }
+
+        function confettiEffect() {
+            // Simple visual effect
+            const duration = 3000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                // Launch confetti logic would go here, simplified for this file
+                // For now just a console log or simple animation logic
+            }());
+        }
+
+        // Initialize
+        initGame();
+    </script>
+</body>
+</html>
